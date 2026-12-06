@@ -1,0 +1,1465 @@
+{
+  "info": {
+    "_postman_id": "11730ea0-01b4-49db-ab50-20f68484a5a2",
+    "name": "API de Serviços do Pet Shop",
+    "description": "Rode `npx prisma db seed` e depois execute esta collection no Collection Runner (environment Local).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. CRUD de serviços (rodar em ordem)",
+      "item": [
+        {
+          "name": "Listar serviços",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Formato { dados, total, pagina, limite }', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.dados).to.be.an('array');",
+                  "    pm.expect(b.total).to.be.a('number');",
+                  "    pm.expect(b.pagina).to.eql(1);",
+                  "    pm.expect(b.limite).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar com busca, filtro, ordenação e paginação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Filtros e ordenação aplicados pelo banco', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.limite).to.eql(5);",
+                  "    pm.expect(b.total).to.be.at.least(1);",
+                  "    b.dados.forEach(s => pm.expect(s.porteAnimal).to.eql('pequeno'));",
+                  "    const precos = b.dados.map(s => s.preco);",
+                  "    pm.expect(precos).to.eql([...precos].sort((a, c) => c - a));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos?busca=banho&porte=pequeno&ativo=true&ordem=preco&direcao=desc&pagina=1&limite=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ],
+              "query": [
+                {
+                  "key": "busca",
+                  "value": "banho"
+                },
+                {
+                  "key": "porte",
+                  "value": "pequeno"
+                },
+                {
+                  "key": "ativo",
+                  "value": "true"
+                },
+                {
+                  "key": "ordem",
+                  "value": "preco"
+                },
+                {
+                  "key": "direcao",
+                  "value": "desc"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "limite",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Estatísticas (rota extra)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Estatísticas completas', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.total).to.be.a('number');",
+                  "    pm.expect(b.ativos + b.inativos).to.eql(b.total);",
+                  "    pm.expect(b.porPorte).to.have.all.keys('pequeno', 'medio', 'grande');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/estatisticas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "estatisticas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "const criado = pm.response.json();",
+                  "pm.test('Header Location aponta para o novo serviço', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.eql('/servicos/' + criado.id);",
+                  "});",
+                  "pm.test('Serviço criado com ativo=true por padrão', () => {",
+                  "    pm.expect(criado.ativo).to.eql(true);",
+                  "    pm.expect(criado.preco).to.eql(65.9);",
+                  "});",
+                  "pm.environment.set('ultimo_id', criado.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tosa Bebê Pequeno Porte (Teste)\",\n  \"preco\": 65.9,\n  \"duracaoMinutos\": 50,\n  \"porteAnimal\": \"pequeno\",\n  \"descricao\": \"Tosa suave para filhotes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar serviço por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Devolve o serviço criado', () => {",
+                  "    pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get('ultimo_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/{{ultimo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "{{ultimo_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sub-recurso: agendamentos de um serviço (com dados do seed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Serviço 1 tem 3 agendamentos', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.total).to.eql(3);",
+                  "    pm.expect(b.dados).to.have.length(3);",
+                  "    b.dados.forEach(a => pm.expect(a.servicoId).to.eql(1));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/1/agendamentos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "1",
+                "agendamentos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sub-recurso: agendamentos do serviço recém-criado (vazio)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Nenhum agendamento ainda', () => {",
+                  "    pm.expect(pm.response.json().total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/{{ultimo_id}}/agendamentos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "{{ultimo_id}}",
+                "agendamentos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Substituir serviço (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Serviço substituído', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.nome).to.eql('Tosa Bebê Médio Porte (Teste)');",
+                  "    pm.expect(b.porteAnimal).to.eql('medio');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/{{ultimo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "{{ultimo_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tosa Bebê Médio Porte (Teste)\",\n  \"preco\": 80,\n  \"duracaoMinutos\": 60,\n  \"porteAnimal\": \"médio\",\n  \"descricao\": null,\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar parte do serviço (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Somente o preço mudou', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.preco).to.eql(85.5);",
+                  "    pm.expect(b.duracaoMinutos).to.eql(60);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/{{ultimo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "{{ultimo_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preco\": 85.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remover serviço (DELETE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 204', () => {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test('Sem corpo', () => {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/{{ultimo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "{{ultimo_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar serviço removido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 404', () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/{{ultimo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "{{ultimo_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Regras de negócio",
+      "item": [
+        {
+          "name": "Regra de valor: preço zero → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 422', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Mensagem cita o preço', () => pm.expect(pm.response.json().erro).to.include('preco'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Teste Preço Zero\",\n  \"preco\": 0,\n  \"duracaoMinutos\": 50,\n  \"porteAnimal\": \"pequeno\",\n  \"descricao\": \"Tosa suave para filhotes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regra de valor: duração fora de 5–480 → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 422', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Mensagem cita a duração', () => pm.expect(pm.response.json().erro).to.include('duracaoMinutos'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Teste Duração Inválida\",\n  \"preco\": 65.9,\n  \"duracaoMinutos\": 600,\n  \"porteAnimal\": \"pequeno\",\n  \"descricao\": \"Tosa suave para filhotes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regra de valor: porte inválido → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 422', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Mensagem cita o porte', () => pm.expect(pm.response.json().erro).to.include('porteAnimal'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Teste Porte Inválido\",\n  \"preco\": 65.9,\n  \"duracaoMinutos\": 50,\n  \"porteAnimal\": \"gigante\",\n  \"descricao\": \"Tosa suave para filhotes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regra de unicidade: nome duplicado no POST → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 409', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Mensagem cita o nome', () => pm.expect(pm.response.json().erro).to.include('nome'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Banho Pequeno Porte\",\n  \"preco\": 65.9,\n  \"duracaoMinutos\": 50,\n  \"porteAnimal\": \"pequeno\",\n  \"descricao\": \"Tosa suave para filhotes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regra de unicidade: nome duplicado no PATCH → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 409', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Banho Pequeno Porte\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regra de estado: serviço com agendamentos não pode ser removido → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 409', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Mensagem cita os agendamentos', () => pm.expect(pm.response.json().erro).to.include('agendamento'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH sem nenhum campo → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 422', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Contrato HTTP (erros)",
+      "item": [
+        {
+          "name": "400: id inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 400', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/abc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "abc"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400: limite acima de 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 400', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos?limite=101",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ],
+              "query": [
+                {
+                  "key": "limite",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400: filtro de porte inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 400', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos?porte=gigante",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ],
+              "query": [
+                {
+                  "key": "porte",
+                  "value": "gigante"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400: JSON malformado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 400', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nome\": ",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404: serviço inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 404', () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404: PUT em serviço inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 404', () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tosa Bebê Pequeno Porte (Teste)\",\n  \"preco\": 65.9,\n  \"duracaoMinutos\": 50,\n  \"porteAnimal\": \"pequeno\",\n  \"descricao\": \"Tosa suave para filhotes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404: sub-recurso de serviço inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 404', () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/999999/agendamentos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "999999",
+                "agendamentos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404: rota inexistente (JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 404', () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rota-que-nao-existe",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rota-que-nao-existe"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "405: DELETE na coleção",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 405', () => {",
+                  "    pm.response.to.have.status(405);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "405: POST em /servicos/estatisticas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 405', () => {",
+                  "    pm.response.to.have.status(405);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos/estatisticas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos",
+                "estatisticas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "415: Content-Type diferente de JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 415', () => {",
+                  "    pm.response.to.have.status(415);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "nome=Teste",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "422: corpo sem campos obrigatórios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status é 422', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Resposta em JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/servicos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "servicos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Só o nome\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

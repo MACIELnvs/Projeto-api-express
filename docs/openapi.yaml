@@ -1,0 +1,656 @@
+openapi: 3.0.3
+info:
+  title: API de Serviços do Pet Shop
+  version: 2.0.0
+  description: 'API RESTful da disciplina Desenvolvimento Backend II, com persistência em MySQL via Prisma.
+
+
+    Todo erro responde em JSON no formato `{ "erro": "mensagem" }`.
+
+
+    Qualquer método não listado em uma URI responde 405. Rotas inexistentes respondem 404 em JSON.'
+servers:
+- url: http://localhost:3000
+  description: Desenvolvimento
+tags:
+- name: Serviços
+  description: Cadastro e consulta de serviços do pet shop
+- name: Agendamentos
+  description: 'Sub-recurso: agendamentos de um serviço'
+- name: Documentação
+  description: Contrato da API
+paths:
+  /servicos:
+    get:
+      tags:
+      - Serviços
+      operationId: listarServicos
+      summary: Lista os serviços, com busca, filtros, ordenação e paginação
+      parameters:
+      - in: query
+        name: busca
+        description: Busca textual em nome e descricao
+        schema:
+          type: string
+      - in: query
+        name: porte
+        description: Filtra por porte do animal
+        schema:
+          type: string
+          enum:
+          - pequeno
+          - medio
+          - grande
+      - in: query
+        name: ativo
+        description: Filtra por serviços ativos ou inativos
+        schema:
+          type: boolean
+      - in: query
+        name: precoMin
+        description: Preço mínimo
+        schema:
+          type: number
+      - in: query
+        name: precoMax
+        description: Preço máximo
+        schema:
+          type: number
+      - in: query
+        name: ordem
+        description: Campo de ordenação
+        schema:
+          type: string
+          enum:
+          - nome
+          - preco
+          - duracaoMinutos
+          - criadoEm
+      - $ref: '#/components/parameters/Direcao'
+      - $ref: '#/components/parameters/Pagina'
+      - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Página de serviços
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaServicos'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+    post:
+      tags:
+      - Serviços
+      operationId: criarServico
+      summary: Cria um serviço
+      description: 'Regras: preco > 0 (422); duracaoMinutos inteiro entre 5 e 480 (422); porteAnimal pequeno, medio
+        ou grande (422); nome único (409).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicoNovo'
+      responses:
+        '201':
+          description: Serviço criado
+          headers:
+            Location:
+              description: URI do novo serviço
+              schema:
+                type: string
+                example: /servicos/13
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Servico'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '413':
+          $ref: '#/components/responses/ConteudoMuitoGrande'
+        '415':
+          $ref: '#/components/responses/TipoNaoSuportado'
+        '422':
+          $ref: '#/components/responses/EntidadeInvalida'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /servicos/estatisticas:
+    get:
+      tags:
+      - Serviços
+      operationId: estatisticasServicos
+      summary: Estatísticas dos serviços (total, ativos, médias e contagem por porte)
+      responses:
+        '200':
+          description: Estatísticas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstatisticasServicos'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /servicos/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdServico'
+    get:
+      tags:
+      - Serviços
+      operationId: buscarServico
+      summary: Busca um serviço pelo id
+      responses:
+        '200':
+          description: Serviço encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Servico'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+    put:
+      tags:
+      - Serviços
+      operationId: substituirServico
+      summary: Substitui um serviço por completo
+      description: Se ativo for omitido, assume true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicoNovo'
+      responses:
+        '200':
+          description: Serviço substituído
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Servico'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '413':
+          $ref: '#/components/responses/ConteudoMuitoGrande'
+        '415':
+          $ref: '#/components/responses/TipoNaoSuportado'
+        '422':
+          $ref: '#/components/responses/EntidadeInvalida'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+    patch:
+      tags:
+      - Serviços
+      operationId: atualizarServico
+      summary: Atualiza parte de um serviço
+      description: Informe ao menos um campo (senão 422).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicoParcial'
+      responses:
+        '200':
+          description: Serviço atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Servico'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '413':
+          $ref: '#/components/responses/ConteudoMuitoGrande'
+        '415':
+          $ref: '#/components/responses/TipoNaoSuportado'
+        '422':
+          $ref: '#/components/responses/EntidadeInvalida'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+    delete:
+      tags:
+      - Serviços
+      operationId: removerServico
+      summary: Remove um serviço
+      description: Serviço com agendamentos não pode ser removido (409).
+      responses:
+        '204':
+          description: Serviço removido (sem corpo)
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /servicos/{id}/agendamentos:
+    parameters:
+    - $ref: '#/components/parameters/IdServico'
+    get:
+      tags:
+      - Agendamentos
+      operationId: listarAgendamentosDoServico
+      summary: Lista os agendamentos de um serviço (paginado)
+      parameters:
+      - $ref: '#/components/parameters/Pagina'
+      - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Página de agendamentos do serviço
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaAgendamentos'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '405':
+          $ref: '#/components/responses/MetodoNaoPermitido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /docs/openapi.json:
+    get:
+      tags:
+      - Documentação
+      operationId: obterOpenApiJson
+      summary: Devolve esta especificação em JSON
+      responses:
+        '200':
+          description: Especificação OpenAPI
+          content:
+            application/json:
+              schema:
+                type: object
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+components:
+  schemas:
+    Servico:
+      type: object
+      required:
+      - id
+      - nome
+      - preco
+      - duracaoMinutos
+      - porteAnimal
+      - descricao
+      - ativo
+      - criadoEm
+      - atualizadoEm
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 1
+        nome:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Banho Pequeno Porte
+        preco:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          example: 50
+        duracaoMinutos:
+          type: integer
+          minimum: 5
+          maximum: 480
+          example: 45
+        porteAnimal:
+          type: string
+          enum:
+          - pequeno
+          - medio
+          - grande
+          example: pequeno
+        descricao:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Banho com shampoo neutro, secagem e perfume.
+        ativo:
+          type: boolean
+          example: true
+        criadoEm:
+          type: string
+          format: date-time
+          readOnly: true
+          example: '2026-12-03T10:00:00.000Z'
+        atualizadoEm:
+          type: string
+          format: date-time
+          readOnly: true
+          example: '2026-12-03T10:00:00.000Z'
+    ServicoNovo:
+      type: object
+      required:
+      - nome
+      - preco
+      - duracaoMinutos
+      - porteAnimal
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Banho Pequeno Porte
+        preco:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          example: 50
+        duracaoMinutos:
+          type: integer
+          minimum: 5
+          maximum: 480
+          example: 45
+        porteAnimal:
+          type: string
+          enum:
+          - pequeno
+          - medio
+          - grande
+          example: pequeno
+          description: Aceita pequeno, medio ou médio (sem diferenciar maiúsculas). A resposta sempre devolve "medio".
+        descricao:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Banho com shampoo neutro, secagem e perfume.
+        ativo:
+          type: boolean
+          example: true
+          default: true
+    ServicoParcial:
+      type: object
+      minProperties: 1
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Banho Pequeno Porte
+        preco:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          example: 50
+        duracaoMinutos:
+          type: integer
+          minimum: 5
+          maximum: 480
+          example: 45
+        porteAnimal:
+          type: string
+          enum:
+          - pequeno
+          - medio
+          - grande
+          example: pequeno
+          description: Aceita pequeno, medio ou médio (sem diferenciar maiúsculas). A resposta sempre devolve "medio".
+        descricao:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Banho com shampoo neutro, secagem e perfume.
+        ativo:
+          type: boolean
+          example: true
+    PaginaServicos:
+      type: object
+      required:
+      - dados
+      - total
+      - pagina
+      - limite
+      properties:
+        dados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Servico'
+        total:
+          type: integer
+          example: 12
+        pagina:
+          type: integer
+          example: 1
+        limite:
+          type: integer
+          example: 10
+    Agendamento:
+      type: object
+      required:
+      - id
+      - servicoId
+      - nomePet
+      - nomeTutor
+      - dataHora
+      - criadoEm
+      - atualizadoEm
+      properties:
+        id:
+          type: integer
+          example: 1
+        servicoId:
+          type: integer
+          example: 1
+        nomePet:
+          type: string
+          example: Thor
+        nomeTutor:
+          type: string
+          example: Carlos Almeida
+        dataHora:
+          type: string
+          format: date-time
+          example: '2026-12-10T09:00:00.000Z'
+        criadoEm:
+          type: string
+          format: date-time
+          example: '2026-12-03T10:00:00.000Z'
+        atualizadoEm:
+          type: string
+          format: date-time
+          example: '2026-12-03T10:00:00.000Z'
+    PaginaAgendamentos:
+      type: object
+      required:
+      - dados
+      - total
+      - pagina
+      - limite
+      properties:
+        dados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agendamento'
+        total:
+          type: integer
+          example: 3
+        pagina:
+          type: integer
+          example: 1
+        limite:
+          type: integer
+          example: 10
+    EstatisticasServicos:
+      type: object
+      required:
+      - total
+      - ativos
+      - inativos
+      - precoMedio
+      - duracaoMediaMinutos
+      - porPorte
+      properties:
+        total:
+          type: integer
+          example: 12
+        ativos:
+          type: integer
+          example: 11
+        inativos:
+          type: integer
+          example: 1
+        precoMedio:
+          type: number
+          example: 75.83
+        duracaoMediaMinutos:
+          type: number
+          example: 60.8
+        porPorte:
+          type: object
+          required:
+          - pequeno
+          - medio
+          - grande
+          properties:
+            pequeno:
+              type: integer
+              example: 4
+            medio:
+              type: integer
+              example: 5
+            grande:
+              type: integer
+              example: 3
+    Erro:
+      type: object
+      required:
+      - erro
+      properties:
+        erro:
+          type: string
+          example: Serviço não encontrado
+  parameters:
+    IdServico:
+      in: path
+      name: id
+      required: true
+      description: Identificador do serviço
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+    Direcao:
+      in: query
+      name: direcao
+      description: Direção da ordenação
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+        default: asc
+    Pagina:
+      in: query
+      name: pagina
+      description: Número da página
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limite:
+      in: query
+      name: limite
+      description: Itens por página (máximo 100)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+  responses:
+    RequisicaoInvalida:
+      description: Parâmetro malformado (id, pagina, limite, filtros) ou JSON malformado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Id inválido
+    NaoEncontrado:
+      description: Serviço não encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Serviço não encontrado
+    MetodoNaoPermitido:
+      description: Método HTTP não permitido nesta URI
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Método DELETE não permitido nesta URI
+    Conflito:
+      description: 'Conflito de negócio: nome já existente ou serviço com agendamentos'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Já existe um serviço com o nome "Banho Pequeno Porte"
+    ConteudoMuitoGrande:
+      description: Corpo maior que o LIMITE_CORPO configurado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Corpo da requisição maior que o permitido
+    TipoNaoSuportado:
+      description: O corpo não foi enviado como application/json
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: 'O corpo deve ser enviado com Content-Type: application/json'
+    EntidadeInvalida:
+      description: Campos ausentes, de tipo inválido ou que violam regra de valor (preco, duracaoMinutos, porteAnimal)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: preco deve ser maior que zero
+    ErroInterno:
+      description: Erro inesperado do servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            erro: Erro interno do servidor
